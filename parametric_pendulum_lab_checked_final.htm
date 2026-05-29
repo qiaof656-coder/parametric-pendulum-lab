@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>变摆长单摆实验交互工作台 - checked</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#1e293b;--muted:#64748b;--line:#dbe3ef;--brand:#2563eb;--ok:#059669;--warn:#d97706;--bad:#dc2626;--soft:#eef4ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;line-height:1.55}header{padding:22px 24px;background:linear-gradient(135deg,#172554,#2563eb);color:#fff}header h1{margin:0 0 6px;font-size:26px}header p{margin:0;opacity:.9}.wrap{padding:16px;display:grid;grid-template-columns:1.15fr .85fr;gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 30px rgba(15,23,42,.06);padding:16px}.span{grid-column:1/-1}h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:14px 0 8px}.simbox{display:grid;grid-template-columns:1fr 290px;gap:14px}.canvasbox{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;position:relative}canvas{display:block;width:100%;height:440px}.smallCanvas{height:250px}.controls label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}.controls input[type=range]{width:100%}.controls input[type=number],.controls select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}.value{float:right;color:var(--ink);font-weight:650}.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button,.fileBtn{border:0;border-radius:11px;padding:9px 12px;background:var(--brand);color:#fff;cursor:pointer;font-weight:650}button.secondary{background:#e2e8f0;color:#0f172a}button.green{background:var(--ok)}button.orange{background:var(--warn)}button.red{background:var(--bad)}button:disabled{opacity:.5;cursor:not-allowed}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tab{background:#e2e8f0;color:#0f172a}.tab.active{background:var(--brand);color:#fff}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.metric{background:var(--soft);border:1px solid #c7d2fe;border-radius:14px;padding:12px}.metric b{display:block;font-size:20px}.metric span{font-size:12px;color:var(--muted)}.qa details{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0;background:#fff}.qa summary{cursor:pointer;font-weight:700}.answer{color:#334155;margin-top:8px}.drop{border:2px dashed #93c5fd;background:#eff6ff;border-radius:16px;padding:18px;text-align:center;color:#1e40af;margin-bottom:12px}.tablewrap{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:7px;text-align:right}th:first-child,td:first-child{text-align:left}th{position:sticky;top:0;background:#f8fafc}textarea{width:100%;height:120px;border:1px solid var(--line);border-radius:12px;padding:10px;font-family:ui-monospace,Consolas,monospace}.note{font-size:13px;color:var(--muted)}.pill{display:inline-flex;align-items:center;border-radius:99px;padding:3px 8px;background:#e0f2fe;color:#075985;font-size:12px;margin:2px}.status{font-weight:800}.good{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}@media(max-width:1050px){.wrap,.simbox,.grid2,.grid3{grid-template-columns:1fr}.wrap{padding:10px}canvas{height:360px}}</style>
+</head>
+<body>
+<header><h1>变摆长单摆 / 球面摆实验交互工作台</h1><p>基于研究报告中的参变摆长模型 l(t)=l₀(1+εsinγt)，支持物理仿真、基础问答与实验数据处理。</p></header>
+<main class="wrap">
+<section class="card span">
+<h2>一、物理仿真：变摆长单摆 / 球面摆模型（第一个图为真实俯视 x-y 轨迹）</h2>
+<div class="simbox">
+<div class="canvasbox"><canvas id="simCanvas"></canvas></div>
+<div class="controls">
+<label>模型模式 <select id="mode"><option value="spherical">变摆长球面摆（俯视二维轨迹）</option><option value="pendulum">非线性变摆长单摆（平面约束）</option><option value="small">小角度线性近似</option></select></label>
+<label>阻尼 β <span class="value" id="betaV"></span><input id="beta" type="range" min="0" max="0.08" step="0.001" value="0.01"></label>
+<label>拉绳幅度 ε <span class="value" id="epsV"></span><input id="eps" type="range" min="0" max="0.30" step="0.005" value="0.06"></label>
+<label>驱动频率 γ / ω₀ <span class="value" id="gammaV"></span><input id="gammaRatio" type="range" min="0.5" max="3.2" step="0.01" value="2.0"></label>
+<label>平均摆长 l₀ / m <span class="value" id="l0V"></span><input id="l0" type="range" min="0.3" max="1.5" step="0.01" value="0.70"></label>
+<label>初始角 θ₀ / rad <span class="value" id="theta0V"></span><input id="theta0" type="range" min="-3.14" max="3.14" step="0.01" value="0.35"></label>
+<label>初始角速度 θ̇₀ / rad·s⁻¹ <span class="value" id="omega0initV"></span><input id="omega0init" type="range" min="-8" max="8" step="0.01" value="0"></label>
+<label>初始方位角 φ₀ / rad <span class="value" id="phi0V"></span><input id="phi0" type="range" min="-3.14" max="3.14" step="0.01" value="0.00"></label>
+<label>初始方位角速度 φ̇₀ / rad·s⁻¹ <span class="value" id="phidot0V"></span><input id="phidot0" type="range" min="-18" max="18" step="0.05" value="6.28"></label>
+<label>第一个图轨迹残留长度 <span class="value" id="trailV"></span><input id="trailLen" type="range" min="80" max="5000" step="20" value="1800"></label>
+<div class="btnrow"><button id="toggle">暂停</button><button class="secondary" id="reset">重置</button><button class="green" id="sampleBtn">生成样例CSV</button><button class="orange" id="scanBtn">快速扫频</button></div>
+<p class="note">方程：单摆 θ̈=-2(l̇/l+β)θ̇-(g/l)sinθ；球面摆加入 φ 方向自由度，俯视图显示 x=l sinθ cosφ，y=l sinθ sinφ。</p>
+</div>
+</div>
+<div class="grid3" style="margin-top:14px">
+<div class="metric"><span>固有频率 ω₀</span><b id="w0M">-</b></div><div class="metric"><span>驱动频率 γ</span><b id="gammaM">-</b></div><div class="metric"><span>状态判断（周期/准周期/弱混沌/强混沌）</span><b id="stateM" class="status">-</b></div>
+</div>
+</section>
+<section class="card"><h2>实时图像：侧视角 θₓ(t)</h2><canvas class="smallCanvas" id="timeCanvas"></canvas><p class="note">θₓ 是沿 y 方向观察 x-z 平面得到的带符号角度，右偏为正，左偏为负；它与相图变量完全一致。</p></section>
+<section class="card"><h2>相图：侧视角 θₓ - θ̇ₓ</h2><canvas class="smallCanvas" id="phaseCanvas"></canvas><p class="note">已修正：这里不再使用球面摆极角 θ（天然非负），而使用侧视投影角 θₓ=atan2(x,z)，因此相图会出现正负两侧。</p></section>
+<section class="card"><h2>庞加莱截面</h2><canvas class="smallCanvas" id="poincareCanvas"></canvas><p class="note">每隔一个驱动周期 T=2π/γ 采样一次。</p></section>
+<section class="card"><h2>快速扫频结果</h2><canvas class="smallCanvas" id="scanCanvas"></canvas><p class="note">横轴 γ/ω₀，纵轴为后半段 RMS 振幅。峰值附近对应参变共振区。</p></section>
+<section class="card span qa">
+<h2>二、五个基础实验问题</h2>
+<details open><summary>1. 为什么变摆长单摆在驱动频率接近 2ω₀ 时容易共振？</summary><div class="answer">因为外界不是直接推小球，而是周期性改变系统参数 l(t)。当摆长变化频率 γ 接近固有振动频率的两倍 2ω₀ 时，能量能持续注入振动，形成参变共振。</div></details>
+<details><summary>2. 阻尼 β 增大后，终态振幅通常如何变化？</summary><div class="answer">阻尼越大，能量耗散越强，振幅增长越难维持，终态振幅一般减小，暂态也更快衰减到稳定状态。</div></details>
+<details><summary>3. 拉绳幅度 ε 代表什么？它越大越好吗？</summary><div class="answer">ε 表示摆长相对平均摆长的周期变化强度。ε 越大，参变激励越强，更容易进入共振、翻转或混沌；实验中不一定越大越好，过大会导致摆线松弛或运动不可控。</div></details>
+<details><summary>4. 庞加莱截面如何判断周期、准周期与混沌？</summary><div class="answer">若截面只有少数点，通常对应周期运动；若点落在光滑闭合曲线附近，常对应准周期或环面结构；若点云开始弥散但仍有局部结构，可判断为弱混沌或复杂暂态；若点云大范围散乱、占据面积很大，属于强混沌或翻转风险。</div></details>
+<details><summary>5. 别人做同类实验后，最基础应比较哪些量？</summary><div class="answer">至少比较主频、RMS/峰峰值振幅、阻尼衰减趋势、相图形状和庞加莱截面。若这些量与仿真一致，说明实验与理论模型有较好对应。</div></details>
+</section>
+<section class="card span">
+<h2>三、实验数据处理器</h2>
+<div class="drop" id="drop">拖入 CSV 文件，或点击选择文件<br><input id="file" type="file" accept=".csv,.txt" style="margin-top:8px"></div>
+<div class="grid2">
+<div><h3>列设置</h3><div class="grid3"><label>时间列<select id="timeCol"></select></label><label>时域/频谱信号列<select id="sigCol"></select></label><label>轨迹X列<select id="xCol"></select></label><label>轨迹Y列<select id="yCol"></select></label></div><div class="btnrow"><button id="processBtn">处理数据</button><button class="secondary" id="exportBtn">导出分析结果</button></div><p class="note">已修正：轨迹图严格使用“轨迹X列-轨迹Y列”，不会再把 theta 当成 x。若导入文件含 x,y，则默认选择 x 与 y；时域/FFT 可单独选择 theta、x 或 y。</p><label>帧率 fps（无时间列时使用）<input id="fps" type="number" value="60" step="1"></label></div>
+<div><h3>处理摘要</h3><div class="grid3"><div class="metric"><span>采样率</span><b id="fsOut">-</b></div><div class="metric"><span>主频</span><b id="freqOut">-</b></div><div class="metric"><span>阻尼β估计</span><b id="dampOut">-</b></div></div></div>
+</div>
+<div class="grid2" style="margin-top:14px"><div class="card"><h3>时域信号</h3><canvas class="smallCanvas" id="dataTimeCanvas"></canvas></div><div class="card"><h3>频谱 FFT</h3><canvas class="smallCanvas" id="fftCanvas"></canvas></div></div>
+<div class="grid2" style="margin-top:14px"><div><h3>轨迹图 / x-y（严格由轨迹X列与轨迹Y列绘制）</h3><canvas class="smallCanvas" id="trajCanvas"></canvas></div><div><h3>数据预览</h3><div class="tablewrap"><table id="preview"></table></div></div></div>
+<h3>CSV 格式示例</h3><textarea readonly>time,theta
+0,0.31
+0.01,0.309
+0.02,0.305
+...
+或：time,x,y
+0,0.12,0.03
+0.01,0.121,0.032</textarea>
+</section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id); const g=9.81;
+let running=true, sim, hist=[], ph=[], poin=[], trail=[], sideTrail=[], lastP=0, scanData=[], imported=[], analysis=null;
+function params(){const l0=+$('l0').value, w0=Math.sqrt(g/l0), ratio=+$('gammaRatio').value;return{beta:+$('beta').value,eps:+$('eps').value,l0,w0,gamma:ratio*w0,ratio,theta0:+$('theta0').value,omega0init:+$('omega0init').value,phi0:+$('phi0').value,phidot0:+$('phidot0').value,trailLen:+$('trailLen').value,mode:$('mode').value};}
+function fmt(x,n=3){return Number.isFinite(x)?x.toFixed(n):'-'}
+function lengthAt(t,p){return p.l0*(1+p.eps*Math.sin(p.gamma*t));}
+function dLengthAt(t,p){return p.l0*p.eps*p.gamma*Math.cos(p.gamma*t);}
+function accPend(s,p){const l=lengthAt(s.t,p), dl=dLengthAt(s.t,p), sin=p.mode==='small'?s.th:Math.sin(s.th);return -2*(dl/l+p.beta)*s.om-(g/l)*sin;}
+function deriv(a,p){
+  const l=Math.max(1e-6,lengthAt(a.t,p)), dl=dLengthAt(a.t,p), damp=2*(dl/l+p.beta);
+  if(p.mode==='spherical'){
+    // 球面摆在 θ≈0 附近存在坐标奇点：φ 没有明确方向。
+    // 旧版在 β=0 且轨迹穿过极点附近时，φ̇ 项会被 1/tanθ 放大到 NaN，页面看起来像“崩掉”。
+    // 这里对奇点做物理等价的数值保护：极点附近冻结 φ̇ 的奇异项，并对角速度做温和限幅。
+    const th=clamp(a.th,-Math.PI*0.999,Math.PI*0.999);
+    const sn=Math.sin(th), cs=Math.cos(th);
+    const pd=clamp(a.pd,-120,120), om=clamp(a.om,-160,160);
+    // φ 方程含 cotθ 项，θ 接近 0 或 π 时会出现坐标奇点。这里用限幅 cotθ 保留趋势，避免 β=0 时 NaN/崩溃。
+    const cot = cs / (Math.abs(sn)<1e-4 ? Math.sign(sn||1)*1e-4 : sn);
+    const pdDer = -damp*pd - 2*om*pd*clamp(cot,-120,120);
+    return {th:om, om:-damp*om-(g/l)*sn + sn*cs*pd*pd, ph:pd, pd:pdDer, t:1};
+  }
+  return {th:a.om, om:accPend(a,p), ph:0, pd:0, t:1};
+}
+function sanitizeState(s,p){
+  if(!Number.isFinite(s.th)||!Number.isFinite(s.om)||!Number.isFinite(s.ph)||!Number.isFinite(s.pd)){
+    return {th:p.theta0,om:p.omega0init,ph:p.mode==='spherical'?p.phi0:0,pd:p.mode==='spherical'?p.phidot0:0,t:0};
+  }
+  // 平面单摆允许 θ 连续穿过 ±π，这样才能显示翻转、暂态混沌与强混沌。
+  // 球面摆的 θ 是极角变量，为避免极点坐标奇点，只在极小邻域内做保护，不再把所有模式都硬截断。
+  if(p.mode==='spherical'){
+    const epsPole=1e-5;
+    s.th=clamp(s.th,epsPole,Math.PI-epsPole);
+    s.ph=wrapPi(s.ph);
+    s.pd=clamp(s.pd,-120,120);
+  }else{
+    if(Math.abs(s.th)>1e6) s.th=wrapPi(s.th);
+    s.ph=0; s.pd=0;
+  }
+  s.om=clamp(s.om,-160,160);
+  return s;
+}
+function step(s,p,h){function add(a,k,m){return sanitizeState({th:a.th+h*m*k.th,om:a.om+h*m*k.om,ph:a.ph+h*m*k.ph,pd:a.pd+h*m*k.pd,t:a.t+h*m*k.t},p)}const k1=deriv(s,p),k2=deriv(add(s,k1,.5),p),k3=deriv(add(s,k2,.5),p),k4=deriv(add(s,k3,1),p);return sanitizeState({th:s.th+h*(k1.th+2*k2.th+2*k3.th+k4.th)/6,om:s.om+h*(k1.om+2*k2.om+2*k3.om+k4.om)/6,ph:s.ph+h*(k1.ph+2*k2.ph+2*k3.ph+k4.ph)/6,pd:s.pd+h*(k1.pd+2*k2.pd+2*k3.pd+k4.pd)/6,t:s.t+h},p);}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
+function reset(){const p=params();sim={th:p.theta0,om:p.omega0init,ph:p.mode==='spherical'?p.phi0:0,pd:p.mode==='spherical'?p.phidot0:0,t:0};hist=[];ph=[];poin=[];trail=[];sideTrail=[];lastP=0;}
+function syncLabels(){const p=params();$('betaV').textContent=fmt(p.beta,3);$('epsV').textContent=fmt(p.eps,3);$('gammaV').textContent=fmt(p.ratio,2);$('l0V').textContent=fmt(p.l0,2);$('theta0V').textContent=fmt(p.theta0,2);$('omega0initV').textContent=fmt(p.omega0init,2);$('phi0V').textContent=fmt(p.phi0,2);$('phidot0V').textContent=fmt(p.phidot0,2);$('trailV').textContent=String(Math.round(p.trailLen));$('w0M').textContent=fmt(p.w0,3)+' rad/s';$('gammaM').textContent=fmt(p.gamma,3)+' rad/s';const r=classifyMotion(p);$('stateM').textContent=r.text;$('stateM').className='status '+r.cls;}
+function classifyMotion(p){
+  const prefix=p.mode==='spherical'?'球面摆':'平面单摆';
+  if(poin.length<60) return {text:prefix+' / 正在采样庞加莱点…',cls:'warn'};
+  const pts=poin.slice(-Math.min(420,poin.length)).filter(q=>Number.isFinite(q[0])&&Number.isFinite(q[1]));
+  if(pts.length<40) return {text:prefix+' / 数据不足',cls:'warn'};
+  const xs=pts.map(q=>q[0]), ys=pts.map(q=>q[1]);
+  const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+  const sx=Math.max(1e-6,xmax-xmin), sy=Math.max(1e-6,ymax-ymin);
+  const bins=new Set();
+  const N=28;
+  for(const [x,y] of pts){const ix=Math.max(0,Math.min(N-1,Math.floor((x-xmin)/sx*N)));const iy=Math.max(0,Math.min(N-1,Math.floor((y-ymin)/sy*N)));bins.add(ix+','+iy)}
+  const occ=bins.size/(N*N);
+  const cx=xs.reduce((a,b)=>a+b,0)/xs.length, cy=ys.reduce((a,b)=>a+b,0)/ys.length;
+  const rs=pts.map(q=>Math.hypot((q[0]-cx)/sx,(q[1]-cy)/sy));
+  const rm=rs.reduce((a,b)=>a+b,0)/rs.length, rv=Math.sqrt(rs.reduce((a,b)=>a+(b-rm)**2,0)/rs.length)/(rm||1);
+  const first=pts.slice(0,Math.floor(pts.length/2)), second=pts.slice(Math.floor(pts.length/2));
+  function occOf(arr){const b=new Set(); for(const [x,y] of arr){const ix=Math.max(0,Math.min(N-1,Math.floor((x-xmin)/sx*N)));const iy=Math.max(0,Math.min(N-1,Math.floor((y-ymin)/sy*N)));b.add(ix+','+iy)} return b.size/(N*N)}
+  const o1=occOf(first), o2=occOf(second);
+  const energyLike=Math.max(...ys.map(Math.abs));
+  // 0~1 的粗略混沌强度指标：占格率、点云径向离散度、速度跨度共同决定。
+  const chaosIndex=clamp(0.55*occ/0.25 + 0.30*rv/0.55 + 0.15*Math.min(1,energyLike/40),0,1);
+  let text=prefix+' / ', cls='good';
+  if(bins.size<=6 && sx<0.7 && sy<8){text+='周期运动（庞加莱点集很少）';cls='good'}
+  else if(o1>o2*1.8 && o2<0.10){text+='暂态混沌 → 正在收敛';cls='warn'}
+  else if(chaosIndex>0.72 || occ>0.22 || bins.size>160 || energyLike>35){text+='强混沌/翻转风险（截面点云高度弥散）';cls='bad'}
+  else if(chaosIndex>0.42 || occ>0.10 || rv>0.45){text+='弱混沌或复杂暂态（截面开始弥散）';cls='warn'}
+  else {text+='准周期/环面吸引子（截面近似闭合曲线）';cls='good'}
+  if(Math.abs(p.ratio-2)<0.18&&p.eps>.035) text+='；接近 2ω₀ 参变共振区';
+  text+=`；占格率${fmt(occ,2)}；混沌指数${fmt(chaosIndex,2)}`;
+  return {text,cls};
+}
+function posXY(s,p){const l=lengthAt(s.t,p); if(p.mode==='spherical') return [l*Math.sin(s.th)*Math.cos(s.ph), l*Math.sin(s.th)*Math.sin(s.ph)]; return [l*Math.sin(s.th),0];}
+
+// 沿 y 方向观察的真实侧视投影：x-z 平面。相图也使用这里的带符号侧视角，而不是球面摆极角 θ 的绝对大小。
+function sideState(s,p){
+  const l=lengthAt(s.t,p), dl=dLengthAt(s.t,p);
+  const sn=Math.sin(s.th), cs=Math.cos(s.th), cp=Math.cos(s.ph||0), sp=Math.sin(s.ph||0);
+  const x=l*sn*cp;
+  const z=l*cs;
+  const xd=dl*sn*cp + l*cs*s.om*cp - l*sn*sp*(s.pd||0);
+  const zd=dl*cs - l*sn*s.om;
+  const ang=Math.atan2(x,z); // 右侧为正，左侧为负
+  const den=x*x+z*z;
+  const angDot=den>1e-12 ? (z*xd - x*zd)/den : 0;
+  return {x,z,xd,zd,ang:wrapPi(ang),angDot};
+}
+['beta','eps','gammaRatio','l0','theta0','omega0init','phi0','phidot0','trailLen','mode'].forEach(id=>$(id).addEventListener('input',()=>{syncLabels(); if(['l0','theta0','omega0init','phi0','phidot0','mode'].includes(id)) reset();}));
+$('toggle').onclick=()=>{running=!running;$('toggle').textContent=running?'暂停':'继续'};$('reset').onclick=reset;
+function resizeCanvas(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.max(300,r.width*d);c.height=Math.max(180,r.height*d);return d;}
+function niceNumber(x,round){const e=Math.floor(Math.log10(Math.max(Math.abs(x),1e-12))),f=x/10**e;let nf;if(round){nf=f<1.5?1:f<3?2:f<7?5:10}else{nf=f<=1?1:f<=2?2:f<=5?5:10}return nf*10**e;}
+function niceTicks(min,max,count=7){
+  if(!Number.isFinite(min)||!Number.isFinite(max))return [0,1];
+  if(min===max){min-=1;max+=1}
+  const range=niceNumber(max-min,false),step=niceNumber(range/(count-1),true);
+  const lo=Math.floor(min/step)*step,hi=Math.ceil(max/step)*step;
+  let arr=[];for(let v=lo;v<=hi+step*0.5;v+=step)arr.push(Math.abs(v)<step*1e-9?0:v);
+  return arr;
+}
+function tickText(v){if(Math.abs(v)>=1000||Math.abs(v)<0.001&&v!==0)return v.toExponential(1);return Number(v.toPrecision(4)).toString();}
+function expandRange(min,max,frac=0.06){
+  if(!Number.isFinite(min)||!Number.isFinite(max))return [-1,1];
+  if(min===max){min-=1;max+=1}
+  const pad=(max-min)*frac;return [min-pad,max+pad];
+}
+function drawPlotAxes(ctx,w,h,xlab,ylab,xmin,xmax,ymin,ymax,opt={}){
+  const d=devicePixelRatio||1,m={l:64*d,r:20*d,t:18*d,b:46*d};
+  if(xmin===xmax){xmin-=1;xmax+=1} if(ymin===ymax){ymin-=1;ymax+=1}
+  let xt=opt.xticks||niceTicks(xmin,xmax,opt.xTickCount||8);
+  let yt=opt.yticks||niceTicks(ymin,ymax,opt.yTickCount||7);
+  // 关键修正：坐标轴范围必须与实际显示刻度一致，避免刻度标在绘图区外或比例失真
+  xmin=xt[0];xmax=xt[xt.length-1];ymin=yt[0];ymax=yt[yt.length-1];
+  const X=x=>m.l+(x-xmin)/(xmax-xmin)*(w-m.l-m.r);
+  const Y=y=>h-m.b-(y-ymin)/(ymax-ymin)*(h-m.t-m.b);
+  ctx.save();
+  ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,w,h);
+  // 次级网格：每个主刻度再细分 5 份
+  ctx.strokeStyle='#eef3f8';ctx.lineWidth=0.75*d;ctx.beginPath();
+  for(let i=0;i<xt.length-1;i++){const step=(xt[i+1]-xt[i])/5;for(let k=1;k<5;k++){const x=X(xt[i]+k*step);ctx.moveTo(x,m.t);ctx.lineTo(x,h-m.b)}}
+  for(let i=0;i<yt.length-1;i++){const step=(yt[i+1]-yt[i])/5;for(let k=1;k<5;k++){const y=Y(yt[i]+k*step);ctx.moveTo(m.l,y);ctx.lineTo(w-m.r,y)}}
+  ctx.stroke();
+  // 主网格
+  ctx.strokeStyle='#dfe8f3';ctx.lineWidth=1*d;ctx.beginPath();
+  xt.forEach(v=>{const x=X(v);ctx.moveTo(x,m.t);ctx.lineTo(x,h-m.b)});
+  yt.forEach(v=>{const y=Y(v);ctx.moveTo(m.l,y);ctx.lineTo(w-m.r,y)});ctx.stroke();
+  // 外框坐标轴
+  ctx.strokeStyle='#94a3b8';ctx.lineWidth=1.2*d;ctx.beginPath();ctx.rect(m.l,m.t,w-m.l-m.r,h-m.t-m.b);ctx.stroke();
+  // 0 轴高亮：相图、庞加莱图最重要
+  if(xmin<0&&xmax>0){ctx.strokeStyle='rgba(71,85,105,.75)';ctx.lineWidth=1.4*d;ctx.beginPath();ctx.moveTo(X(0),m.t);ctx.lineTo(X(0),h-m.b);ctx.stroke()}
+  if(ymin<0&&ymax>0){ctx.strokeStyle='rgba(71,85,105,.75)';ctx.lineWidth=1.4*d;ctx.beginPath();ctx.moveTo(m.l,Y(0));ctx.lineTo(w-m.r,Y(0));ctx.stroke()}
+  // 刻度和标签
+  ctx.fillStyle='#475569';ctx.font=`${11*d}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='top';
+  xt.forEach(v=>{const label=opt.piTicks?piTickText(v):tickText(v);ctx.fillText(label,X(v),h-m.b+7*d)});
+  ctx.textAlign='right';ctx.textBaseline='middle';yt.forEach(v=>ctx.fillText(tickText(v),m.l-7*d,Y(v)));
+  ctx.textAlign='right';ctx.textBaseline='bottom';ctx.font=`${12*d}px sans-serif`;ctx.fillText(xlab,w-m.r,h-5*d);
+  ctx.save();ctx.translate(15*d,m.t);ctx.rotate(-Math.PI/2);ctx.textAlign='right';ctx.fillText(ylab,0,0);ctx.restore();
+  ctx.restore();
+  return {X,Y,m,xmin,xmax,ymin,ymax};
+}
+function piTickText(v){
+  const p=Math.PI,eps=1e-6;
+  if(Math.abs(v+p)<eps)return '-π'; if(Math.abs(v+p/2)<eps)return '-π/2'; if(Math.abs(v)<eps)return '0'; if(Math.abs(v-p/2)<eps)return 'π/2'; if(Math.abs(v-p)<eps)return 'π';
+  return tickText(v);
+}
+function plotLine(canvas,data,opt={}){
+  const d=resizeCanvas(canvas),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
+  let pts=data.filter(v=>Number.isFinite(v[0])&&Number.isFinite(v[1]));
+  let xs=pts.map(v=>v[0]),ys=pts.map(v=>v[1]);let xmin=xs.length?Math.min(...xs):0,xmax=xs.length?Math.max(...xs):1,ymin=ys.length?Math.min(...ys):-1,ymax=ys.length?Math.max(...ys):1;
+  [ymin,ymax]=expandRange(ymin,ymax,.08);
+  const ax=drawPlotAxes(ctx,w,h,opt.x||'t',opt.y||'',xmin,xmax,ymin,ymax,opt);
+  if(!pts.length)return;ctx.strokeStyle=opt.color||'#2563eb';ctx.lineWidth=2*d;ctx.beginPath();let started=false;
+  pts.forEach(p=>{let x=ax.X(p[0]),y=ax.Y(p[1]);if(started)ctx.lineTo(x,y);else{ctx.moveTo(x,y);started=true}});ctx.stroke();
+}
+function plotPoints(canvas,data,opt={}){
+  const d=resizeCanvas(canvas),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
+  let pts=data.filter(v=>Number.isFinite(v[0])&&Number.isFinite(v[1]));
+  let xs=pts.map(v=>v[0]),ys=pts.map(v=>v[1]);let xmin=xs.length?Math.min(...xs):-1,xmax=xs.length?Math.max(...xs):1,ymin=ys.length?Math.min(...ys):-1,ymax=ys.length?Math.max(...ys):1;
+  [xmin,xmax]=expandRange(xmin,xmax,.06);[ymin,ymax]=expandRange(ymin,ymax,.08);
+  const ax=drawPlotAxes(ctx,w,h,opt.x||'x',opt.y||'y',xmin,xmax,ymin,ymax,opt);
+  if(!pts.length)return;ctx.fillStyle=opt.color||'#2563eb';
+  pts.forEach(p=>{let x=ax.X(p[0]),y=ax.Y(p[1]);if(x<ax.m.l||x>w-ax.m.r||y<ax.m.t||y>h-ax.m.b)return;ctx.beginPath();ctx.arc(x,y,2.2*d,0,7);ctx.fill();});
+}
+function plotPhaseLike(canvas,data,opt={}){
+  const d=resizeCanvas(canvas),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
+  let pts=data.filter(v=>Number.isFinite(v[0])&&Number.isFinite(v[1]));
+  const ymax0=pts.length?Math.max(1,...pts.map(p=>Math.abs(p[1]))):1;
+  const ymax=niceNumber(ymax0*1.12,false);
+  const ax=drawPlotAxes(ctx,w,h,opt.x||'θ / rad',opt.y||'θ̇ / rad·s⁻¹',-Math.PI,Math.PI,-ymax,ymax,{xticks:[-Math.PI,-Math.PI/2,0,Math.PI/2,Math.PI],yTickCount:7,piTicks:true});
+  if(!pts.length)return;
+  ctx.fillStyle=opt.color||'#2563eb';
+  pts.forEach(p=>{let x=ax.X(p[0]),y=ax.Y(p[1]);if(x<ax.m.l||x>w-ax.m.r||y<ax.m.t||y>h-ax.m.b)return;ctx.beginPath();ctx.arc(x,y,2.1*d,0,7);ctx.fill();});
+}
+function drawTopViewScale(ctx,cx,cy,scale,maxL,w,h,d,mode){
+  const R=maxL*scale, ticks=niceTicks(-maxL,maxL,7).filter(v=>v>=-maxL-1e-9&&v<=maxL+1e-9);
+  ctx.save();
+  ctx.strokeStyle='#e7eef7';ctx.lineWidth=1*d;ctx.beginPath();
+  ticks.forEach(v=>{const x=cx+v*scale,y=cy-v*scale;ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.moveTo(0,y);ctx.lineTo(w,y)});ctx.stroke();
+  ctx.strokeStyle='rgba(91,184,190,.28)';ctx.lineWidth=2*d;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='rgba(100,116,139,.72)';ctx.lineWidth=1.6*d;ctx.beginPath();ctx.moveTo(cx-R,cy);ctx.lineTo(cx+R,cy);ctx.moveTo(cx,cy-R);ctx.lineTo(cx,cy+R);ctx.stroke();
+  ctx.fillStyle='#475569';ctx.font=`${11*d}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='top';
+  ticks.forEach(v=>{const x=cx+v*scale;if(x>30*d&&x<w-30*d)ctx.fillText(tickText(v),x,cy+6*d)});
+  ctx.textAlign='right';ctx.textBaseline='middle';ticks.forEach(v=>{const y=cy-v*scale;if(y>20*d&&y<h-20*d)ctx.fillText(tickText(v),cx-7*d,y)});
+  ctx.font=`${13*d}px sans-serif`;ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText('x / m',Math.min(w-18*d,cx+R),cy-8*d);
+  ctx.save();ctx.translate(cx+12*d,Math.max(24*d,cy-R));ctx.rotate(-Math.PI/2);ctx.textAlign='right';ctx.fillText('y / m',0,0);ctx.restore();
+  ctx.fillStyle='#64748b';ctx.font=`${12*d}px sans-serif`;ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText('坐标刻度单位：m',18*d,44*d);
+  ctx.restore();
+}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawSim(){
+  const c=$('simCanvas'),d=resizeCanvas(c),ctx=c.getContext('2d'),w=c.width,h=c.height,p=params(),l=lengthAt(sim.t,p);
+  const cx=w/2, cy=h/2+14*d, maxL=p.l0*(1+p.eps), scale=Math.min(w,h)*0.34/maxL;
+  const [xM,yM]=posXY(sim,p);
+  const x=cx+xM*scale, y=cy-yM*scale;
+
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,w,h);
+
+  // 带数值坐标的俯视 x-y 坐标系，单位为 m
+  const R=maxL*scale;
+  drawTopViewScale(ctx,cx,cy,scale,maxL,w,h,d,p.mode);
+
+  // 轨迹残留：越新的点越实，越旧越淡
+  if(trail.length>1){
+    ctx.lineCap='round';ctx.lineJoin='round';
+    for(let i=1;i<trail.length;i++){
+      const a=i/trail.length;
+      const p0=trail[i-1],p1=trail[i];
+      ctx.strokeStyle=`rgba(37,99,235,${0.06+0.42*a})`;
+      ctx.lineWidth=(1.2+2.2*a)*d;
+      ctx.beginPath();
+      ctx.moveTo(cx+p0[0]*scale,cy-p0[1]*scale);
+      ctx.lineTo(cx+p1[0]*scale,cy-p1[1]*scale);
+      ctx.stroke();
+    }
+  }
+
+  // 当前小球与半径指示线
+  ctx.strokeStyle='rgba(30,41,59,.38)';ctx.lineWidth=1.5*d;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(x,y);ctx.stroke();
+  ctx.fillStyle='#d95a2b';ctx.strokeStyle='#8a3a21';ctx.lineWidth=2*d;ctx.beginPath();ctx.arc(x,y,15*d,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#1e293b';ctx.font=`${14*d}px sans-serif`;ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillText(p.mode==='spherical'?'俯视 x-y 轨迹（球面摆真实二维轨迹）':'俯视 x-y 轨迹（平面单摆为一维投影）',18*d,28*d);
+  ctx.fillStyle='#475569';ctx.font=`${12*d}px sans-serif`;ctx.fillText(`当前点：x=${fmt(xM,3)} m, y=${fmt(yM,3)} m`,18*d,62*d);
+  {const ssInfo=sideState(sim,p);ctx.fillText(`t=${fmt(sim.t,2)}s   θ极=${fmt(sim.th,2)}   θₓ=${fmt(ssInfo.ang,2)}   θ̇ₓ=${fmt(ssInfo.angDot,2)}   φ=${fmt(sim.ph||0,2)}   φ̇=${fmt(sim.pd||0,2)}   l=${fmt(l,3)}m`,18*d,h-18*d);}
+
+  // 右上角真实侧视 x-z 小窗：沿 y 方向观察，不再用 |θ| 或简化侧影
+  const boxW=Math.min(340*d,w*0.30), boxH=190*d, bx=w-boxW-22*d, by=22*d;
+  ctx.fillStyle='rgba(255,255,255,.94)';ctx.strokeStyle='#dbe3ef';ctx.lineWidth=1*d;roundRect(ctx,bx,by,boxW,boxH,10*d);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#334155';ctx.font=`${13*d}px sans-serif`;ctx.fillText('侧视 x-z 投影（沿 y 方向看）',bx+12*d,by+22*d);
+  const ss=sideState(sim,p), sx=bx+boxW/2, sy=by+45*d, sideScale=boxH*0.48/maxL;
+  // 小窗坐标轴与刻度
+  ctx.strokeStyle='#edf2f7';ctx.lineWidth=1*d;ctx.beginPath();
+  [-1,-0.5,0,0.5,1].forEach(q=>{const xx=sx+q*maxL*sideScale;ctx.moveTo(xx,by+34*d);ctx.lineTo(xx,by+boxH-22*d)});
+  [0,0.5,1].forEach(q=>{const yy=sy+q*maxL*sideScale;ctx.moveTo(bx+14*d,yy);ctx.lineTo(bx+boxW-14*d,yy)});
+  ctx.stroke();
+  ctx.strokeStyle='rgba(71,85,105,.75)';ctx.lineWidth=1.3*d;ctx.beginPath();ctx.moveTo(bx+14*d,sy);ctx.lineTo(bx+boxW-14*d,sy);ctx.moveTo(sx,by+34*d);ctx.lineTo(sx,by+boxH-22*d);ctx.stroke();
+  // 侧视轨迹残留：x-z 平面真实投影
+  if(sideTrail.length>1){
+    ctx.lineCap='round';ctx.lineJoin='round';
+    for(let i=1;i<sideTrail.length;i++){
+      const a=i/sideTrail.length, p0=sideTrail[i-1], p1=sideTrail[i];
+      ctx.strokeStyle=`rgba(124,58,237,${0.05+0.35*a})`;ctx.lineWidth=(1+1.6*a)*d;
+      ctx.beginPath();ctx.moveTo(sx+p0[0]*sideScale, sy+p0[1]*sideScale);ctx.lineTo(sx+p1[0]*sideScale, sy+p1[1]*sideScale);ctx.stroke();
+    }
+  }
+  const ex=sx+ss.x*sideScale, ey=sy+ss.z*sideScale;
+  ctx.strokeStyle='#1f2937';ctx.lineWidth=2*d;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();
+  ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(sx,sy,5*d,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#3b6fb6';ctx.beginPath();ctx.arc(ex,ey,8*d,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#475569';ctx.font=`${11*d}px sans-serif`;ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  ctx.fillText(`θ侧=${fmt(ss.ang,2)} rad, θ̇侧=${fmt(ss.angDot,2)}`,bx+12*d,by+boxH-8*d);
+}
+function loop(){
+  const p=params();
+  if(running){
+    for(let i=0;i<4;i++){
+      sim=step(sim,p,1/240);
+      const ss=sideState(sim,p); // 统一使用真实侧视 x-z 投影变量
+      hist.push([sim.t,ss.ang]);
+      ph.push([ss.ang,ss.angDot]);
+      trail.push(posXY(sim,p));
+      sideTrail.push([ss.x,ss.z]);
+      if(hist.length>1600)hist.shift();
+      if(ph.length>1600)ph.shift();
+      while(trail.length>p.trailLen)trail.shift();
+      while(sideTrail.length>p.trailLen)sideTrail.shift();
+      const T=2*Math.PI/Math.max(1e-6,p.gamma);
+      if(sim.t-lastP>=T){lastP+=T;poin.push([ss.ang,ss.angDot]);if(poin.length>1200)poin.shift();}
+    }
+  }
+  syncLabels();
+  drawSim();
+  plotLine($('timeCanvas'),hist,{x:'t / s',y:'θₓ / rad'});
+  plotPhaseLike($('phaseCanvas'),ph,{x:'θₓ / rad',y:'θ̇ₓ / rad·s⁻¹'});
+  plotPhaseLike($('poincareCanvas'),poin,{x:'θₓ / rad',y:'θ̇ₓ / rad·s⁻¹',color:'#7c3aed'});
+  requestAnimationFrame(loop)
+}
+function wrapPi(a){return ((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;}
+async function scan(){const base=params(),old=$('gammaRatio').value;scanData=[];for(let r=.8;r<=3.01;r+=.05){let p={...base,ratio:r,gamma:r*base.w0};let s={th:base.theta0,om:base.omega0init,ph:base.mode==='spherical'?base.phi0:0,pd:base.mode==='spherical'?base.phidot0:0,t:0},arr=[];for(let i=0;i<3000;i++){s=step(s,p,1/180);if(i>1500)arr.push(sideState(s,p).ang)}let rms=Math.sqrt(arr.reduce((a,b)=>a+b*b,0)/arr.length);scanData.push([r,rms]);} $('gammaRatio').value=old; plotLine($('scanCanvas'),scanData,{x:'γ/ω₀',y:'RMS',color:'#d97706'});}
+$('scanBtn').onclick=scan;
+function sampleCsv(){const p=params();let s={th:p.theta0,om:p.omega0init,ph:p.mode==='spherical'?p.phi0:0,pd:p.mode==='spherical'?p.phidot0:0,t:0},out='time,theta,omega,phi,phidot,x,y\n';for(let i=0;i<1200;i++){s=step(s,p,1/120);let xy=posXY(s,p);out+=`${s.t.toFixed(5)},${s.th},${s.om},${s.ph||0},${s.pd||0},${xy[0]},${xy[1]}\n`;}download('sample_parametric_pendulum.csv',out,'text/csv');}
+$('sampleBtn').onclick=sampleCsv;
+function parseCSV(text){const lines=text.trim().split(/\r?\n/).filter(Boolean);const heads=lines[0].split(/,|\t|;/).map(s=>s.trim());return{heads,rows:lines.slice(1).map(line=>{const vals=line.split(/,|\t|;/);let o={};heads.forEach((h,i)=>o[h]=parseFloat(vals[i]));return o;}).filter(o=>Object.values(o).some(Number.isFinite))};}
+function setCols(heads){
+  ['timeCol','sigCol','xCol','yCol'].forEach(id=>$(id).innerHTML='');
+  heads.forEach(h=>['timeCol','sigCol','xCol','yCol'].forEach(id=>{let op=document.createElement('option');op.value=h;op.textContent=h;$(id).appendChild(op)}));
+  let low=heads.map(h=>h.toLowerCase().trim());
+  function exactIndex(names){return low.findIndex(h=>names.some(n=>h===n||h.replace(/[^a-z0-9一-龥]/g,'')===n));}
+  function fuzzyIndex(names){return low.findIndex(h=>names.some(n=>h.includes(n)));}
+  function pick(id,names,idx=0,exactFirst=false){let k=exactFirst?exactIndex(names):-1;if(k<0)k=fuzzyIndex(names);$(id).selectedIndex=k>=0?k:Math.min(idx,heads.length-1)}
+  pick('timeCol',['time','时间','t','frame','帧'],0,true);
+  pick('sigCol',['theta','θ','angle','角度','x'],Math.min(1,heads.length-1),false);
+  pick('xCol',['x','x坐标','横坐标','posx','positionx'],Math.min(1,heads.length-1),true);
+  pick('yCol',['y','y坐标','纵坐标','posy','positiony'],Math.min(2,heads.length-1),true);
+}
+function preview(){const tb=$('preview');tb.innerHTML='';if(!imported.length)return;const heads=Object.keys(imported[0]);tb.innerHTML='<tr>'+heads.map(h=>`<th>${h}</th>`).join('')+'</tr>'+imported.slice(0,40).map(r=>'<tr>'+heads.map(h=>`<td>${Number.isFinite(r[h])?fmt(r[h],5):''}</td>`).join('')+'</tr>').join('');}
+$('file').onchange=e=>loadFile(e.target.files[0]);$('drop').ondragover=e=>{e.preventDefault();$('drop').style.background='#dbeafe'};$('drop').ondrop=e=>{e.preventDefault();$('drop').style.background='#eff6ff';loadFile(e.dataTransfer.files[0])};
+async function loadFile(file){if(!file)return;const text=await file.text();const parsed=parseCSV(text);imported=parsed.rows;setCols(parsed.heads);preview();}
+function processData(){
+  if(!imported.length)return;
+  const tc=$('timeCol').value, sc=$('sigCol').value, xc=$('xCol').value, yc=$('yCol').value, fps=+$('fps').value||60;
+
+  // 时间序列与频谱：只使用“信号列”，不参与轨迹坐标选择
+  let raw=[];
+  imported.forEach((r,i)=>{let sv=Number(r[sc]);let tv=Number.isFinite(r[tc])?Number(r[tc]):i/fps;if(Number.isFinite(sv)&&Number.isFinite(tv))raw.push([tv,sv]);});
+  if(raw.length<4)return;
+  let t=raw.map(p=>p[0]), x=raw.map(p=>p[1]);
+  let t0=t[0];t=t.map(v=>v-t0);
+  let mean=x.reduce((a,b)=>a+b,0)/x.length;
+  let xd=x.map(v=>v-mean);
+  let dt=median(diff(t)),fs=1/dt,rms=Math.sqrt(xd.reduce((a,b)=>a+b*b,0)/xd.length),pp=Math.max(...x)-Math.min(...x);
+  let peaks=detectPeaks(t,xd),beta=estimateBeta(peaks);
+  let spec=fftSpectrum(xd,fs);
+  let main=spec.slice(1).reduce((m,v)=>v[1]>m[1]?v:m,[0,0]);
+  analysis={fs,mainFreq:main[0],rms,pp,beta,rows:imported.length,signalColumn:sc,xColumn:xc,yColumn:yc};
+  $('fsOut').textContent=fmt(fs,2)+' Hz';
+  $('freqOut').textContent=fmt(main[0],3)+' Hz';
+  $('dampOut').textContent=Number.isFinite(beta)?fmt(beta,4):'无法估计';
+  plotLine($('dataTimeCanvas'),t.map((v,i)=>[v,xd[i]]),{x:'t / s',y:sc+' 去均值'});
+  plotLine($('fftCanvas'),spec,{x:'f / Hz',y:'Amp',color:'#059669'});
+
+  // 轨迹图：严格使用 xCol 和 yCol。这里修复之前 theta-y 被误画成 x-y 的问题。
+  let traj=[];
+  imported.forEach(r=>{let xv=Number(r[xc]), yv=Number(r[yc]);if(Number.isFinite(xv)&&Number.isFinite(yv))traj.push([xv,yv]);});
+  plotPoints($('trajCanvas'),traj,{x:xc+' / m',y:yc+' / m',color:'#d97706'});
+}
+$('processBtn').onclick=processData;
+function diff(a){return a.slice(1).map((v,i)=>v-a[i]).filter(v=>v>0)}function median(a){a=[...a].sort((x,y)=>x-y);return a[Math.floor(a.length/2)]||1}
+function detectPeaks(t,x){let ps=[];let max=Math.max(...x.map(Math.abs));for(let i=1;i<x.length-1;i++)if(x[i]>x[i-1]&&x[i]>x[i+1]&&x[i]>.15*max)ps.push([t[i],x[i]]);return ps;}
+function estimateBeta(peaks){if(peaks.length<4)return NaN;let n=Math.min(peaks.length,12),xs=peaks.slice(0,n).map(p=>p[0]),ys=peaks.slice(0,n).map(p=>Math.log(Math.abs(p[1])));let xm=xs.reduce((a,b)=>a+b,0)/n,ym=ys.reduce((a,b)=>a+b,0)/n;let num=0,den=0;for(let i=0;i<n;i++){num+=(xs[i]-xm)*(ys[i]-ym);den+=(xs[i]-xm)**2}return -num/den;}
+function fftSpectrum(x,fs){let n=1;while(n<x.length)n*=2;n=Math.min(n,16384);let re=new Array(n).fill(0),im=new Array(n).fill(0);for(let i=0;i<Math.min(x.length,n);i++){let w=.5*(1-Math.cos(2*Math.PI*i/(Math.min(x.length,n)-1)));re[i]=x[i]*w}fft(re,im);let out=[];for(let k=0;k<n/2;k++)out.push([k*fs/n,2*Math.hypot(re[k],im[k])/n]);return out;}
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}for(let len=2;len<=n;len<<=1){let ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);for(let i=0;i<n;i+=len){let ur=1,ui=0;for(let j=0;j<len/2;j++){let er=re[i+j],ei=im[i+j],or=re[i+j+len/2]*ur-im[i+j+len/2]*ui,oi=re[i+j+len/2]*ui+im[i+j+len/2]*ur;re[i+j]=er+or;im[i+j]=ei+oi;re[i+j+len/2]=er-or;im[i+j+len/2]=ei-oi;[ur,ui]=[ur*wr-ui*wi,ur*wi+ui*wr]}}}}
+$('exportBtn').onclick=()=>{if(!analysis)return;download('analysis_result.json',JSON.stringify(analysis,null,2),'application/json')};
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+reset();syncLabels();loop();scan();
+</script>
+</body>
+</html>
